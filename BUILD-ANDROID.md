@@ -124,6 +124,25 @@ return { kind: 'ok' }
 
 Revert it if you only talk to released desktop builds and want the guard rail back.
 
+## Host requirement: the mobile web bundle
+
+The phone draws its workspace with a **web bundle served by the host**, not with native screens. A
+host built from source (`orca serve`) has no `out/mobile-web`, so it does not advertise
+`mobileWeb.bundle.v1` and the app answers with a terminal wall:
+
+> **Update Orca on &lt;host&gt;** — This phone needs a newer Orca there.
+
+Nothing is wrong with the app or its version in that case. Build the bundle on the host and restart it:
+
+```bash
+pnpm run build:mobile-web      # writes out/mobile-web/manifest.json (schemaVersion 1, pageVersion 5)
+pnpm run build:web-from-renderer   # optional: the desktop web client at out/web
+```
+
+The host advertises the capability only when `out/mobile-web/manifest.json` validates, and it probes
+again 5 s after a miss — but a running runtime caches its capability list, so restart `orca serve`
+after building.
+
 ## Not included
 
 - iOS / macOS / Windows desktop builds.
