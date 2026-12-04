@@ -8,8 +8,8 @@ Prebuilt, signed release APK of the Orca mobile app, built from
 
 | | |
 |---|---|
-| APK | [`apk/Orca-0.0.73-arm64-v8a-release.apk`](apk/Orca-0.0.73-arm64-v8a-release.apk) |
-| Version | `0.0.73` (versionCode `37`) |
+| APK | [`apk/Orca-0.0.74-arm64-v8a-release.apk`](apk/Orca-0.0.74-arm64-v8a-release.apk) |
+| Version | `0.0.74` (versionCode `38`) |
 | Package | `dev.orca.app` |
 | ABI | `arm64-v8a` only |
 | Size | 46 MB |
@@ -18,7 +18,7 @@ Prebuilt, signed release APK of the Orca mobile app, built from
 
 ```bash
 sha256sum -c apk/SHA256SUMS.txt
-adb install -r apk/Orca-0.0.73-arm64-v8a-release.apk
+adb install -r apk/Orca-0.0.74-arm64-v8a-release.apk
 ```
 
 The APK is also attached to the [v0.0.73 release](../../releases/tag/v0.0.73).
@@ -35,7 +35,7 @@ The APK is also attached to the [v0.0.73 release](../../releases/tag/v0.0.73).
 - The signing key is **not** Google's Play app-signing key, so this APK cannot
   update a Play Store install. Uninstall the store version first if Android
   refuses with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`.
-- `versionCode 37` matches upstream's `app.json`; later upstream releases will
+- `versionCode 38` is our bump over upstream's `app.json`; later upstream releases will
   have a higher code and can install over this one only if signed with the same
   key (see below).
 
@@ -104,6 +104,25 @@ only the source tree is. Things that bit us during the first build:
    `ORCA_ANDROID_KEYSTORE_PASSWORD`, `ORCA_ANDROID_KEY_ALIAS`,
    `ORCA_ANDROID_KEY_PASSWORD`. With none set, the build silently falls back to
    Expo's debug keystore.
+
+## Local patch: no "Update Orca on this host" wall
+
+`mobile/src/transport/connection/protocol-compat.ts` blocks the connection when the host reports a
+protocol version below `MIN_COMPATIBLE_DESKTOP_VERSION`. Headless `orca serve` hosts and dev builds
+report no version (`0`), so the app refused them with *"Orca on this host is too old for your current
+Orca Mobile app"* even when both sides came from the same commit.
+
+This build drops that one gate (the `mobile-too-old` check stays). Unknown-version hosts now connect
+and the RPC layer refuses unsupported methods individually instead of walling off the whole host.
+
+```ts
+// before
+if (desktopVersion < MIN_COMPATIBLE_DESKTOP_VERSION) return { kind: 'blocked', reason: 'desktop-too-old', … }
+// after
+return { kind: 'ok' }
+```
+
+Revert it if you only talk to released desktop builds and want the guard rail back.
 
 ## Not included
 

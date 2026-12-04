@@ -1,1 +1,1 @@
-91e787e185bb9d2821227e71820e3033adef94bbfbc6d3b0046389d42feecfce  Orca-0.0.73-arm64-v8a-release.apk
+66280eaa769b3f3235e2b532ec3b7e5de93cb2fcd9060517681fc770a87cffff  Orca-0.0.74-arm64-v8a-release.apk

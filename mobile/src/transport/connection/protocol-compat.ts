@@ -26,13 +26,9 @@ export function evaluateCompat(input: {
       requiredMobileVersion: requiredMobile
     }
   }
-  if (desktopVersion < MIN_COMPATIBLE_DESKTOP_VERSION) {
-    return {
-      kind: 'blocked',
-      reason: 'desktop-too-old',
-      desktopVersion,
-      requiredDesktopVersion: MIN_COMPATIBLE_DESKTOP_VERSION
-    }
-  }
+  // Local build: hosts that report no protocol version (dev builds, `orca serve`) used to be walled
+  // off with "Update Orca on this host". Connect anyway and let the RPC layer refuse per-method.
+  void desktopVersion
+  void MIN_COMPATIBLE_DESKTOP_VERSION
   return { kind: 'ok' }
 }
