@@ -8,7 +8,7 @@ Prebuilt, signed release APK of the Orca mobile app, built from
 
 | | |
 |---|---|
-| APK | [`dist/Orca-0.0.73-arm64-v8a-release.apk`](dist/Orca-0.0.73-arm64-v8a-release.apk) |
+| APK | [`apk/Orca-0.0.73-arm64-v8a-release.apk`](apk/Orca-0.0.73-arm64-v8a-release.apk) |
 | Version | `0.0.73` (versionCode `37`) |
 | Package | `dev.orca.app` |
 | ABI | `arm64-v8a` only |
@@ -17,8 +17,8 @@ Prebuilt, signed release APK of the Orca mobile app, built from
 | Signature | APK Signature Scheme v2 + v3, self-signed |
 
 ```bash
-sha256sum -c dist/SHA256SUMS.txt
-adb install -r dist/Orca-0.0.73-arm64-v8a-release.apk
+sha256sum -c apk/SHA256SUMS.txt
+adb install -r apk/Orca-0.0.73-arm64-v8a-release.apk
 ```
 
 The APK is also attached to the [v0.0.73 release](../../releases/tag/v0.0.73).
