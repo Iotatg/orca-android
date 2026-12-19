@@ -9,10 +9,16 @@ import {
   DESKTOP_BROWSER_BRIDGE_TAB_CREATE_FOCUS_CAPABILITY,
   DESKTOP_BROWSER_BRIDGE_UNAVAILABLE_CODE,
   DESKTOP_BROWSER_BRIDGE_UNAVAILABLE_MESSAGE,
+  DESKTOP_BROWSER_BRIDGE_UNROUTED_CODE,
+  desktopBrowserBridgeUnroutedMessage,
   isDesktopBrowserBridgeMethod
 } from '../../../shared/browser/client-hosting/desktop-browser-bridge-protocol'
 import { BROWSER_EXPECT_URL_UNSUPPORTED_CODE } from '../../../shared/browser/client-hosting/browser-expected-url'
-import { browserWaitRequestTimeoutMs } from '../../../shared/browser/automation/browser-wait-timeout'
+import {
+  BROWSER_WAIT_REQUEST_MARGIN_MS,
+  browserWaitRequestTimeoutMs,
+  isBrowserWaitPause
+} from '../../../shared/browser/automation/browser-wait-timeout'
 import type { RpcCallerIdentity } from '../rpc/callers/rpc-caller-identity'
 import { assertClientOpenableUrl } from '../browser/client-pages/browser-client-page-opening'
 import type { DesktopBrowserBridgeRegistry } from './desktop-browser-bridge-registry'
@@ -29,7 +35,7 @@ export async function routeDesktopBrowserBridgeRpc(options: {
   caller: RpcCallerIdentity | undefined
   hostEnabled: boolean
   registry: DesktopBrowserBridgeRegistry
-  localBrowserAvailable: boolean
+  localBrowserAvailable: boolean | (() => boolean)
   resolveWorkspace(selector: string): Promise<{ id: string }>
   signal?: AbortSignal
 }): Promise<DesktopBrowserBridgeRoute> {
@@ -45,8 +51,22 @@ export async function routeDesktopBrowserBridgeRpc(options: {
   const forwardedMethod = method === 'browser.openUrl' ? 'browser.tabCreate' : method
   const forwarded = isDesktopBrowserBridgeMethod(forwardedMethod)
   if (!options.registry.hasAttachment()) {
-    if (options.localBrowserAvailable || !forwarded) {
+    if (!forwarded) {
       return { handled: false }
+    }
+    const localBrowserAvailable =
+      typeof options.localBrowserAvailable === 'function'
+        ? options.localBrowserAvailable()
+        : options.localBrowserAvailable
+    if (localBrowserAvailable) {
+      return { handled: false }
+    }
+    const unroutedReason = options.registry.unroutedReason()
+    if (unroutedReason) {
+      throw new BrowserError(
+        DESKTOP_BROWSER_BRIDGE_UNROUTED_CODE,
+        desktopBrowserBridgeUnroutedMessage(unroutedReason)
+      )
     }
     throw new BrowserError(
       DESKTOP_BROWSER_BRIDGE_UNAVAILABLE_CODE,
@@ -61,6 +81,17 @@ export async function routeDesktopBrowserBridgeRpc(options: {
     )
   }
   const params: Record<string, unknown> = isRecord(options.params) ? { ...options.params } : {}
+  // A pause cannot finish early, so one longer than the forward deadline would leave the desktop page busy after we give up.
+  if (
+    forwardedMethod === 'browser.wait' &&
+    isBrowserWaitPause(params) &&
+    browserWaitRequestTimeoutMs(params.timeout) > MAX_TIMEOUT_MS
+  ) {
+    throw new BrowserError(
+      'invalid_argument',
+      `wait --timeout ${String(params.timeout)} is too long for a desktop browser shared with an SSH host; the longest pause it can forward is --timeout ${MAX_TIMEOUT_MS - BROWSER_WAIT_REQUEST_MARGIN_MS}. Split it into shorter waits.`
+    )
+  }
   if (forwardedMethod === 'browser.tabCreate' && params.profileId !== undefined) {
     throw new BrowserError(
       'invalid_argument',

@@ -1,27 +1,27 @@
 # Android build — Orca mobile
 
 Prebuilt, signed release APK of the Orca mobile app, built from
-[`stablyai/orca`](https://github.com/stablyai/orca) `main` @ `6f82149`
-(2026-12-04), plus the toolchain notes needed to rebuild it yourself.
+[`stablyai/orca`](https://github.com/stablyai/orca) `main` @ `c9e587c`
+(2026-12-19), plus the toolchain notes needed to rebuild it yourself.
 
 ## Download
 
 | | |
 |---|---|
-| APK | [`apk/Orca-0.0.74-arm64-v8a-release.apk`](apk/Orca-0.0.74-arm64-v8a-release.apk) |
-| Version | `0.0.74` (versionCode `38`) |
+| APK | [`apk/Orca-0.0.79-arm64-v8a-release.apk`](apk/Orca-0.0.79-arm64-v8a-release.apk) |
+| Version | `0.0.79` (versionCode `43`) |
 | Package | `dev.orca.app` |
 | ABI | `arm64-v8a` only |
-| Size | 46 MB |
+| Size | 47.4 MiB |
 | Min / target SDK | 24 / 36 (compiled against 37) |
 | Signature | APK Signature Scheme v2 + v3, self-signed |
 
 ```bash
 sha256sum -c apk/SHA256SUMS.txt
-adb install -r apk/Orca-0.0.74-arm64-v8a-release.apk
+adb install -r apk/Orca-0.0.79-arm64-v8a-release.apk
 ```
 
-The APK is also attached to the [v0.0.73 release](../../releases/tag/v0.0.73).
+The APK is also attached to the [v0.0.79 release](../../releases/tag/v0.0.79).
 
 > Orca mobile is a **companion app**: it pairs with the Orca desktop app over
 > your LAN (or through Orca Cloud) to reach terminal sessions and agents. It is
@@ -35,7 +35,7 @@ The APK is also attached to the [v0.0.73 release](../../releases/tag/v0.0.73).
 - The signing key is **not** Google's Play app-signing key, so this APK cannot
   update a Play Store install. Uninstall the store version first if Android
   refuses with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`.
-- `versionCode 38` is our bump over upstream's `app.json`; later upstream releases will
+- `versionCode 43` comes from upstream's `app.json`; later upstream releases will
   have a higher code and can install over this one only if signed with the same
   key (see below).
 
@@ -85,12 +85,19 @@ only the source tree is. Things that bit us during the first build:
 
 1. **Memory.** The build peaks above 8 GB with Gradle defaults: the Gradle
    daemon (2 GB heap), a Kotlin daemon per module, Metro/node (2 GB) and one
-   `clang++` per host core during the CMake phase. Four attempts were
-   OOM-killed (Gradle daemon disappearing, then node exit 137). Fixes, all
-   applied by the script:
-   - `org.gradle.jvmargs=-Xmx2g`, `org.gradle.workers.max=2`, `parallel=false`
+   `clang++` per host core during the CMake phase. Fixes, all applied by the
+   script:
+   - `org.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1024m`,
+     `org.gradle.workers.max=2`, `parallel=false` (512 MB metaspace ran out
+     during release bundling on the 0.0.79 build)
    - `kotlin.compiler.execution.strategy=in-process` (no duplicate Kotlin daemons)
    - a `ninja` wrapper that strips any `-j N` and forces `-j 2`
+   - `ORCA_METRO_WORKERS=2`: Metro defaults to one worker per host core (31 on a
+     32-core box) and each worker keeps its own babel/react-compiler state, so
+     the JS bundle alone was OOM-killed (node exit 137) before this cap
+   - `NODE_OPTIONS=--max-old-space-size=3072` for the bundler
+   - on a 32-core box the idle Kotlin compile daemon (1.3 GB) can be stopped once
+     all `compileReleaseKotlin` tasks finish, before R8 runs
 2. **JDK version.** JDK 20 (the sandbox default) fails against AGP 9 / Gradle
    9.4.1. JDK 17 works.
 3. **`platforms;android-37` does not exist** as a package id — it is
@@ -123,6 +130,13 @@ return { kind: 'ok' }
 ```
 
 Revert it if you only talk to released desktop builds and want the guard rail back.
+
+## Local patch: owner-only RPCs on a headless host
+
+`src/main/runtime/rpc/methods/bots-caller-gates.ts` refuses bot/owner RPCs from agent callers. A
+headless `orca serve` has no owner UI, so the local CLI could not act as owner. The snapshot adds an
+opt-in bypass, off unless `ORCA_ALLOW_CLI_OWNER=1` is set in the runtime's environment; a normal
+install still refuses agent callers.
 
 ## Host requirement: the mobile web bundle
 

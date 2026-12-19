@@ -2,7 +2,7 @@
 // updates skip the bots DB worker. Every BotItemsOp is classified exhaustively below so a new op
 // fails typecheck until its link effect is handled; only reopening the store reloads from SQLite.
 import type { BotItemsCallWrap, BotItemsOp, BotItemsRemote } from './bot-items-ops'
-import type { ProducerRevision } from '../runtime/sidebar-inputs/producer-revision'
+import type { BotItemWriteRevisions } from './bot-item-write-revisions'
 
 type BotItemsDispatchLinkBehavior = 'neutral' | 'write' | 'add' | 'link' | 'linkStartedWorker'
 
@@ -19,15 +19,27 @@ const OP_LINK_BEHAVIOR: Record<BotItemsOp, BotItemsDispatchLinkBehavior> = {
   itemsLinking: 'neutral',
   activeCleanupHolds: 'neutral',
   reportFact: 'neutral',
+  itemSlackOrigin: 'neutral',
   madeActsFor: 'neutral',
+  slackIntentsDirty: 'neutral',
+  slackIntentsDirtyPage: 'neutral',
+  slackIntentsOpen: 'neutral',
+  slackIntentsForItem: 'neutral',
+  ackSlackIntent: 'neutral',
+  retireSlackIntents: 'neutral',
+  reconcileSlackIntents: 'neutral',
   linkedDispatchRefs: 'neutral',
   workingDispatchItemUids: 'neutral',
   list: 'neutral',
+  chatsHoldingItems: 'neutral',
+  openInChats: 'neutral',
   needsYou: 'neutral',
   markFacts: 'neutral',
+  ownerStatusTargets: 'neutral',
   viewRows: 'neutral',
   showRows: 'neutral',
   closes: 'neutral',
+  nextWaitingCheckBackAt: 'neutral',
   usageLimitWaitUids: 'neutral',
   ownerCommentByRequest: 'neutral',
   latestEventId: 'neutral',
@@ -46,11 +58,13 @@ const OP_LINK_BEHAVIOR: Record<BotItemsOp, BotItemsDispatchLinkBehavior> = {
   reassign: 'write',
   usageLimitWait: 'write',
   waitEnded: 'write',
+  waitingCheckBacks: 'write',
   orcaComment: 'write',
   ownerComment: 'write',
   ownerStatus: 'write',
   ownerSnooze: 'write',
   markMailSent: 'write',
+  forgetBot: 'write',
   // Writes that insert rows into item_links
   add: 'add',
   link: 'link',
@@ -100,7 +114,7 @@ export type TrackedBotItems = {
 /** The store `open` makes, tracking newly linked Dispatch refs in memory without full-table reloads. */
 export function trackDispatchLinks(
   open: (around: BotItemsCallWrap) => BotItemsRemote,
-  writes?: ProducerRevision
+  writes?: BotItemWriteRevisions
 ): TrackedBotItems {
   let cached: Set<string> | null = null
   let inFlightLoad: Promise<ReadonlySet<string>> | null = null
@@ -117,6 +131,8 @@ export function trackDispatchLinks(
 
   const remote = open(async (op, run, args) => {
     const behavior = OP_LINK_BEHAVIOR[op]
+    // Per item too, for Activity mark prunes: a write to one bot's items leaves a read of another's standing.
+    writes?.sent(op, args)
     if (behavior !== 'neutral') {
       // Earlier writes precede a cleanup read in the worker queue. Later writes invalidate its reply.
       writes?.bump()

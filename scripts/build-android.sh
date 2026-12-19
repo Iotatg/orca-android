@@ -35,7 +35,7 @@ python3 - "$GRADLE_PROPS" <<'PY'
 import sys
 p = sys.argv[1]
 overrides = {
-    'org.gradle.jvmargs': '-Xmx2g -XX:MaxMetaspaceSize=512m',
+    'org.gradle.jvmargs': '-Xmx2g -XX:MaxMetaspaceSize=1024m',
     'org.gradle.workers.max': '2',
     'org.gradle.parallel': 'false',
     'kotlin.daemon.jvmargs': '-Xmx1024m',
@@ -88,8 +88,10 @@ export ORCA_ANDROID_KEY_PASSWORD="${ORCA_ANDROID_KEY_PASSWORD:-orca123456}"
 cd "$MOBILE/android"
 echo "sdk.dir=$ANDROID_HOME" > local.properties
 
-export NODE_OPTIONS=--max-old-space-size=2048
+export NODE_OPTIONS=--max-old-space-size=3072
 export CMAKE_BUILD_PARALLEL_LEVEL=2
+# Metro spawns one worker per host core by default; cap it so the JS bundle fits in 8 GB.
+export ORCA_METRO_WORKERS="${ORCA_METRO_WORKERS:-2}"
 
 ./gradlew :app:assembleRelease -PreactNativeArchitectures="$ABI" --console=plain
 

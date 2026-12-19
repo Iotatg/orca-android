@@ -95,4 +95,10 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   return context.resolveRequest(context, moduleName, platform)
 }
 
+// Metro defaults to one worker per host core (31 on a 32-core box) and each worker keeps its own
+// babel/react-compiler state. Release builds in an 8 GB container set ORCA_METRO_WORKERS to cap it.
+if (process.env.ORCA_METRO_WORKERS) {
+  config.maxWorkers = Number(process.env.ORCA_METRO_WORKERS)
+}
+
 module.exports = config
