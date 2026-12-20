@@ -1,4 +1,5 @@
-import { Settings } from 'lucide-react-native'
+import { Settings, Sparkles } from 'lucide-react-native'
+import { useRouter } from 'expo-router'
 import {
   createContext,
   Fragment,
@@ -70,6 +71,7 @@ export function MobileHomeFeedTab(
 ) {
   const colors = useMobileColors()
   const t = useMobileTranslation()
+  const router = useRouter()
   const { isWideLayout, contentMaxWidth } = useResponsiveLayout()
   const { data } = props
   const [refreshing, setRefreshing] = useState(false)
@@ -82,11 +84,18 @@ export function MobileHomeFeedTab(
       title={title}
       tabTitle={tabTitle}
       trailing={
-        <NavBarButton
-          icon={Settings}
-          accessibilityLabel={t('common.settings', 'Settings')}
-          onPress={props.onOpenSettings}
-        />
+        <View style={{ flexDirection: 'row', gap: 4 }}>
+          <NavBarButton
+            icon={Sparkles}
+            accessibilityLabel="Freefall — voice-and-screen agent for Orca"
+            onPress={() => router.push('/freefall')}
+          />
+          <NavBarButton
+            icon={Settings}
+            accessibilityLabel={t('common.settings', 'Settings')}
+            onPress={props.onOpenSettings}
+          />
+        </View>
       }
     />
   )

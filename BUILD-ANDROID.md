@@ -1,15 +1,17 @@
 # Android build — Orca mobile
 
 Prebuilt, signed release APK of the Orca mobile app, built from
-[`stablyai/orca`](https://github.com/stablyai/orca) `main` @ `c9e587c`
-(2026-12-19), plus the toolchain notes needed to rebuild it yourself.
+[`stablyai/orca`](https://github.com/stablyai/orca) `main` @ `e918b5bf905`
+(2026-12-19, 235 commits newer than the 0.0.79 snapshot), with the Freefall
+voice-and-screen agent systems integrated into the main Orca app, plus the
+toolchain notes needed to rebuild it yourself.
 
 ## Download
 
 | | |
 |---|---|
-| APK | [`apk/Orca-0.0.79-arm64-v8a-release.apk`](apk/Orca-0.0.79-arm64-v8a-release.apk) |
-| Version | `0.0.79` (versionCode `43`) |
+| APK | [`apk/Orca-0.0.81-Freefall-arm64-v8a-release.apk`](apk/Orca-0.0.81-Freefall-arm64-v8a-release.apk) |
+| Version | `0.0.81` (versionCode `45`) |
 | Package | `dev.orca.app` |
 | ABI | `arm64-v8a` only |
 | Size | 47.4 MiB |
@@ -18,10 +20,10 @@ Prebuilt, signed release APK of the Orca mobile app, built from
 
 ```bash
 sha256sum -c apk/SHA256SUMS.txt
-adb install -r apk/Orca-0.0.79-arm64-v8a-release.apk
+adb install -r apk/Orca-0.0.81-Freefall-arm64-v8a-release.apk
 ```
 
-The APK is also attached to the [v0.0.79 release](../../releases/tag/v0.0.79).
+The APK is also attached to the [v0.0.81 release](../../releases/tag/v0.0.81).
 
 > Orca mobile is a **companion app**: it pairs with the Orca desktop app over
 > your LAN (or through Orca Cloud) to reach terminal sessions and agents. It is
@@ -35,7 +37,7 @@ The APK is also attached to the [v0.0.79 release](../../releases/tag/v0.0.79).
 - The signing key is **not** Google's Play app-signing key, so this APK cannot
   update a Play Store install. Uninstall the store version first if Android
   refuses with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`.
-- `versionCode 43` comes from upstream's `app.json`; later upstream releases will
+- `versionCode 45` comes from upstream's `app.json`; later upstream releases will
   have a higher code and can install over this one only if signed with the same
   key (see below).
 
@@ -111,6 +113,27 @@ only the source tree is. Things that bit us during the first build:
    `ORCA_ANDROID_KEYSTORE_PASSWORD`, `ORCA_ANDROID_KEY_ALIAS`,
    `ORCA_ANDROID_KEY_PASSWORD`. With none set, the build silently falls back to
    Expo's debug keystore.
+
+## Freefall systems (this build)
+
+The app still ships as **Orca** (`dev.orca.app`). Freefall is a feature inside it: open the ✨ button
+in the Home feed header, or the `/freefall` route. "Orcadive" was only a working name and is not used
+anywhere in this build.
+
+Upstream Freefall v0.3.0 (`walidboulanouar/freefall`, commit `67d3757`) is vendored verbatim under
+`freefall/` (Python brain, protocol v1, Rust clients, full README), and the client-side systems are
+ported into `mobile/src/freefall/`:
+
+- Streamed planner loop + decision phase + abort/kill switch + six-clocks telemetry (`freefall-engine.ts`).
+- Command grammar, instant commands, element `#N` addressing, draw/point verbs and the safety gate
+  with four modes (`dry-run`/`background`/`drive`/`guide`) (`freefall-command-grammar.ts`, `freefall-types.ts`).
+- Voice via push-to-talk → Orca `speech.dictation.*` RPC, with STT language and local-STT settings (`freefall-voice.ts`).
+- Paired-desktop RPC bridge: agent list/send/read/launch, `screen.capture`, executable line forwarding (`freefall-rpc.ts`).
+- Companion orb, settings sheet, history + timing sheet, routines and local storage (`Freefall*.tsx`, `freefall-storage.ts`).
+
+The Android client cannot use ScreenCaptureKit or inject native mouse/keyboard events the way the
+macOS app does; those systems are driven through the paired Orca desktop runtime instead. See
+[`freefall/README.md`](freefall/README.md) for the full subsystem map.
 
 ## Local patch: no "Update Orca on this host" wall
 
