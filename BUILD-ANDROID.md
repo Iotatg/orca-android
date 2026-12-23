@@ -1,8 +1,8 @@
 # Android build — Orca mobile
 
 Prebuilt, signed release APK of the Orca mobile app, built from
-[`stablyai/orca`](https://github.com/stablyai/orca) `main` @ `e918b5bf905`
-(2026-12-19, 235 commits newer than the 0.0.79 snapshot), with the Freefall
+[`stablyai/orca`](https://github.com/stablyai/orca) `main` @ `78ddb82cba`
+(2026-12-23, 1381 commits newer than the previous 0.0.81 snapshot), with the Freefall
 voice-and-screen agent systems integrated into the main Orca app, plus the
 toolchain notes needed to rebuild it yourself.
 
@@ -10,20 +10,20 @@ toolchain notes needed to rebuild it yourself.
 
 | | |
 |---|---|
-| APK | [`apk/Orca-0.0.81-Freefall-arm64-v8a-release.apk`](apk/Orca-0.0.81-Freefall-arm64-v8a-release.apk) |
-| Version | `0.0.81` (versionCode `45`) |
+| APK | [`apk/Orca-0.0.82-Freefall-arm64-v8a-release.apk`](apk/Orca-0.0.82-Freefall-arm64-v8a-release.apk) |
+| Version | `0.0.82` (versionCode `46`) |
 | Package | `dev.orca.app` |
 | ABI | `arm64-v8a` only |
-| Size | 47.4 MiB |
+| Size | 48.3 MiB |
 | Min / target SDK | 24 / 36 (compiled against 37) |
 | Signature | APK Signature Scheme v2 + v3, self-signed |
 
 ```bash
 sha256sum -c apk/SHA256SUMS.txt
-adb install -r apk/Orca-0.0.81-Freefall-arm64-v8a-release.apk
+adb install -r apk/Orca-0.0.82-Freefall-arm64-v8a-release.apk
 ```
 
-The APK is also attached to the [v0.0.81 release](../../releases/tag/v0.0.81).
+The APK is also attached to the [v0.0.82 release](../../releases/tag/v0.0.82).
 
 > Orca mobile is a **companion app**: it pairs with the Orca desktop app over
 > your LAN (or through Orca Cloud) to reach terminal sessions and agents. It is
@@ -96,7 +96,11 @@ only the source tree is. Things that bit us during the first build:
    - a `ninja` wrapper that strips any `-j N` and forces `-j 2`
    - `ORCA_METRO_WORKERS=2`: Metro defaults to one worker per host core (31 on a
      32-core box) and each worker keeps its own babel/react-compiler state, so
-     the JS bundle alone was OOM-killed (node exit 137) before this cap
+     the JS bundle alone was OOM-killed (node exit 137) before this cap. On an
+     8 GB cgroup, set `ORCA_METRO_WORKERS=1` and `NODE_OPTIONS=--max-old-space-size=2048`,
+     and stop idle `KotlinCompileDaemon` processes before the bundle/R8 phase —
+     two leftover daemons (~2.2 GB) plus Metro were enough to OOM-kill the Gradle
+     daemon during the 0.0.82 build.
    - `NODE_OPTIONS=--max-old-space-size=3072` for the bundler
    - on a 32-core box the idle Kotlin compile daemon (1.3 GB) can be stopped once
      all `compileReleaseKotlin` tasks finish, before R8 runs

@@ -47,7 +47,8 @@ function sampleRow(thread: typeof first) {
       action={
         <ThreadDoneButton
           done={done}
-          label={done ? 'Reopen thread' : 'Mark as done'}
+          label={done ? 'Reopen thread' : 'Move to Done'}
+          title={thread.paneTitle}
           onClick={() => {}}
         />
       }
@@ -97,6 +98,27 @@ function limitedHeight(count: number) {
 export const long = limitedHeight(128)
 export const emptyDone = limitedHeight(0)
 
+function singleThread(doneCount: number, expand = false) {
+  return defineFixture({
+    width: 280,
+    interact: expand
+      ? (frame) => frame.querySelector<HTMLElement>('button[aria-expanded]')?.click()
+      : undefined,
+    render: () => (
+      <div className="flex h-60 flex-col bg-worktree-sidebar pb-2">
+        <SidebarSectionHeader title="Threads" sectionId="threads" actions={null} />
+        <ThreadList
+          threads={[home]}
+          doneThreads={completed.slice(0, doneCount)}
+          renderRow={sampleRow}
+        />
+      </div>
+    )
+  })
+}
+export const single = singleThread(0)
+export const expandedDone = singleThread(12, true)
+
 const repos = [...new Set(THREADS.flatMap((thread) => thread.repo ?? []))]
 const worktrees = [...new Set([first, ...rest].map((thread) => thread.worktree))]
 
@@ -145,7 +167,7 @@ export const threadMenu = defineFixture({
   },
   render: () => (
     <div className="h-48 bg-worktree-sidebar p-2">
-      <ThreadMenu done={false} action="Mark as done" onToggle={() => {}} onDelete={() => {}}>
+      <ThreadMenu done={false} action="Move to Done" onToggle={() => {}} onDelete={() => {}}>
         {sampleRow(first)}
       </ThreadMenu>
     </div>
